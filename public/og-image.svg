@@ -5,9 +5,10 @@
   <line x1="-100" y1="290" x2="900" y2="290" stroke="#E10600" stroke-width="1" stroke-opacity="0.2"/>
   <line x1="-100" y1="350" x2="750" y2="350" stroke="#E10600" stroke-width="1" stroke-opacity="0.15"/>
   <!-- App name -->
-  <text x="100" y="300" font-family="'Space Grotesk', sans-serif" font-size="96" font-weight="700" fill="#FFFFFF">Pitwall</text>
+  <text x="100" y="300" font-family="'Space Grotesk', sans-serif" font-size="96" font-weight="700" fill="#FFFFFF">Pitwall <tspan fill="#E10600">Guru</tspan></text>
   <!-- Tagline -->
   <text x="100" y="370" font-family="'Inter', sans-serif" font-size="28" fill="#9CA3AF">Call the grid. Back your bets. Win the weekend.</text>
   <!-- Red accent bar -->
   <rect x="100" y="420" width="120" height="4" fill="#E10600"/>
+  <text x="100" y="560" font-family="'Inter', sans-serif" font-size="20" fill="#6B7280">Pitwall Guru is unofficial and is not associated in any way with the Formula 1 companies.</text>
 </svg>
