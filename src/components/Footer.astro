@@ -5,10 +5,14 @@ import { config } from '../config'
 
 <footer class="py-10 px-6 bg-bg-primary border-t border-border-subtle">
   <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-text-muted text-sm">
-    <p>Pitwall — built by a fan, for fans.</p>
+    <p>Pitwall Guru — built by a fan, for fans.</p>
+    <nav class="flex gap-4">
+      <a href="/support" class="hover:text-text-primary transition-colors">Support</a>
+      <a href="/privacy" class="hover:text-text-primary transition-colors">Privacy</a>
+    </nav>
     {!config.isBetaLive && (
       <p class="text-center text-xs">
-        We only use your email to notify you about Pitwall. No spam.
+        We only use your email to notify you about Pitwall Guru. No spam.
       </p>
     )}
     <a
@@ -20,4 +24,7 @@ import { config } from '../config'
       GitHub ↗
     </a>
   </div>
+  <p class="max-w-5xl mx-auto mt-6 text-center text-xs text-text-muted">
+    Pitwall Guru is unofficial and is not associated in any way with the Formula 1 companies.
+  </p>
 </footer>

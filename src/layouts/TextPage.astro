@@ -1,0 +1,41 @@
+---
+// src/layouts/TextPage.astro — simple text pages (privacy, support)
+import '../styles/global.css'
+import Footer from '../components/Footer.astro'
+
+interface Props {
+  title: string
+  description: string
+  path: string
+}
+const { title, description, path } = Astro.props
+const url = `https://pitwall.guru${path}`
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} · Pitwall Guru</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="bg-bg-primary">
+    <main class="max-w-2xl mx-auto px-6 py-16 text-text-muted leading-relaxed">
+      <a href="/" class="font-heading font-bold text-text-primary">Pitwall <span class="text-accent-red">Guru</span></a>
+      <h1 class="font-heading font-bold text-4xl text-text-primary mt-10 mb-6">{title}</h1>
+      <div class="text-page space-y-4">
+        <slot />
+      </div>
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style is:global>
+  .text-page h2 { font-family: var(--font-heading, inherit); font-weight: 700; font-size: 1.25rem; color: var(--color-text-primary, #fff); margin-top: 2rem; }
+  .text-page ul { list-style: disc; padding-left: 1.5rem; }
+  .text-page a { color: var(--color-accent-red, #E10600); }
+</style>

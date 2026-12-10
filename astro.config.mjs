@@ -20,7 +20,7 @@ if (config.isBetaLive && !config.playStoreUrl) {
 }
 
 export default defineConfig({
-  site: 'https://pitwall.huelin.dev',
+  site: 'https://pitwall.guru',
   output: 'static',
   vite: {
     plugins: [tailwindcss()],
