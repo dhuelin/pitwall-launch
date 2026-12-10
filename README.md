@@ -2,7 +2,7 @@
 
 Static marketing site for [Pitwall Guru](https://pitwall.guru), a race prediction league app coming to iOS and Android. Also serves `/privacy` and `/support`, which the App Store and Google Play listings link to.
 
-**Live:** [pitwall.huelin.dev](https://pitwall.huelin.dev)
+**Live:** [pitwall.guru](https://pitwall.guru) and [pitwall.huelin.dev](https://pitwall.huelin.dev)
 
 ## Local Development
 

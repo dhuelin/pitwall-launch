@@ -10,5 +10,5 @@
   <text x="100" y="370" font-family="'Inter', sans-serif" font-size="28" fill="#9CA3AF">Call the grid. Back your bets. Win the weekend.</text>
   <!-- Red accent bar -->
   <rect x="100" y="420" width="120" height="4" fill="#E10600"/>
-  <text x="100" y="560" font-family="'Inter', sans-serif" font-size="20" fill="#6B7280">Unofficial. Not associated with the Formula 1 companies.</text>
+  <text x="100" y="560" font-family="'Inter', sans-serif" font-size="20" fill="#6B7280">Pitwall Guru is unofficial and is not associated in any way with the Formula 1 companies.</text>
 </svg>
