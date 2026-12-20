@@ -1,30 +1,40 @@
 ---
-// src/components/Footer.astro
-import { config } from '../config'
+// src/components/Footer.astro (also used by /privacy and /support)
+import { footer } from '../content'
+
+interface Props {
+  wordmark?: boolean
+}
+const { wordmark = false } = Astro.props
 ---
 
-<footer class="py-10 px-6 bg-bg-primary border-t border-border-subtle">
-  <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-text-muted text-sm">
-    <p>Pitwall Guru — built by a fan, for fans.</p>
-    <nav aria-label="Footer" class="flex gap-4">
-      <a href="/support" class="hover:text-text-primary transition-colors">Support</a>
-      <a href="/privacy" class="hover:text-text-primary transition-colors">Privacy</a>
-    </nav>
-    {!config.isBetaLive && (
-      <p class="text-center text-xs">
-        We only use your email to notify you about Pitwall Guru. No spam.
-      </p>
-    )}
-    <a
-      href="https://github.com/dhuelin"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="hover:text-text-primary transition-colors"
-    >
-      GitHub ↗
-    </a>
+<footer class="border-t border-border-subtle bg-bg-primary px-5 pt-10 sm:px-8">
+  <div class="mx-auto max-w-6xl">
+    <div class="flex flex-col gap-4 text-sm text-text-muted sm:flex-row sm:items-center sm:justify-between">
+      <p>{footer.tagline}</p>
+      <nav aria-label="Footer" class="flex gap-6">
+        {footer.links.map((l) => <a href={l.href} class="transition-colors hover:text-text-primary">{l.label}</a>)}
+      </nav>
+    </div>
+    <p class="mt-6 max-w-3xl text-xs leading-relaxed text-text-muted">{footer.disclaimer}</p>
   </div>
-  <p class="max-w-5xl mx-auto mt-6 text-center text-xs text-text-muted">
-    Pitwall Guru is unofficial and is not associated in any way with the Formula 1 companies.
-  </p>
+  {wordmark ? (
+    <div class="wordmark-wrap mx-auto mt-10 max-w-6xl overflow-hidden" aria-hidden="true">
+      <span class="wordmark display" data-fit>{footer.wordmark}</span>
+    </div>
+  ) : (
+    <div class="pb-10"></div>
+  )}
 </footer>
+
+<style>
+  .wordmark {
+    display: inline-block;
+    white-space: nowrap;
+    line-height: 0.78;
+    letter-spacing: -0.01em;
+    color: #15181C;
+    font-size: 18vw;
+    transform: translateY(8%);
+  }
+</style>

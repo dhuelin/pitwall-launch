@@ -1,54 +1,70 @@
 ---
 // src/pages/index.astro
 import '../styles/global.css'
+import Nav from '../components/Nav.astro'
 import Hero from '../components/Hero.astro'
-import Hook from '../components/Hook.astro'
-import HowItWorks from '../components/HowItWorks.astro'
-import FeatureHighlights from '../components/FeatureHighlights.astro'
+import Weekend from '../components/Weekend.astro'
+import Leagues from '../components/Leagues.astro'
 import WaitlistCta from '../components/WaitlistCta.astro'
 import Footer from '../components/Footer.astro'
+import { meta } from '../content'
 
-const title = 'Pitwall Guru — Call the grid. Back your bets. Win the weekend.'
-const description =
-  'A prediction league for race fans. Pick your finishing order, place bonus bets, and compete with friends across every race weekend.'
 const url = 'https://pitwall.guru'
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
+    <script is:inline>
+      document.documentElement.classList.add('js')
+      // If the page script never runs, show everything instead of leaving reveals hidden.
+      setTimeout(function () {
+        if (!document.documentElement.dataset.ready) document.documentElement.classList.remove('js')
+      }, 3000)
+    </script>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0D0F11" />
+    <title>{meta.title}</title>
+    <meta name="description" content={meta.description} />
     <link rel="canonical" href={url} />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content={url} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={meta.title} />
+    <meta property="og:description" content={meta.description} />
     <meta property="og:image" content={`${Astro.site}og-image.png`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Pitwall Guru headset emblem with the pitwall.guru wordmark" />
+    <meta property="og:image:alt" content={meta.ogAlt} />
 
     <!-- Twitter card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={meta.title} />
+    <meta name="twitter:description" content={meta.description} />
     <meta name="twitter:image" content={`${Astro.site}og-image.png`} />
-    <meta name="twitter:image:alt" content="Pitwall Guru headset emblem with the pitwall.guru wordmark" />
+    <meta name="twitter:image:alt" content={meta.ogAlt} />
 
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
-    <Hero />
-    <Hook />
-    <HowItWorks />
-    <FeatureHighlights />
-    <WaitlistCta />
-    <Footer />
+    <Nav />
+    <main>
+      <Hero />
+      <Weekend />
+      <Leagues />
+      <WaitlistCta />
+    </main>
+    <Footer wordmark />
+
+    <script>
+      import { fitText, startScroll, watchReveals } from '../scripts/scroll'
+      startScroll()
+      watchReveals()
+      document.querySelectorAll<HTMLElement>('[data-fit]').forEach(fitText)
+      document.documentElement.dataset.ready = '1'
+    </script>
   </body>
 </html>

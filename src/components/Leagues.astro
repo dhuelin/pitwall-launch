@@ -1,0 +1,47 @@
+---
+// src/components/Leagues.astro: rule sets and features, with quiet reveals.
+import { features, rules } from '../content'
+---
+
+<section class="relative bg-bg-primary px-5 py-24 sm:px-8 sm:py-32">
+  <div class="mx-auto max-w-6xl">
+    <div class="max-w-3xl">
+      <p class="readout !text-brand-text" data-reveal>{rules.eyebrow}</p>
+      <h2 class="display mt-3 text-[clamp(2.25rem,5vw,4rem)]" data-reveal style="--i:1">{rules.title}</h2>
+      <p class="mt-6 max-w-2xl text-lg leading-relaxed text-text-secondary" data-reveal style="--i:2">{rules.sub}</p>
+    </div>
+
+    <ul class="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {rules.sets.map((set, i) => (
+        <li class="card" data-reveal style={`--i:${i}`}>
+          <p class="display text-3xl">{set.name}</p>
+          <p class="mt-3 text-[0.95rem] leading-relaxed text-text-secondary">{set.body}</p>
+        </li>
+      ))}
+    </ul>
+
+    <div class="mt-28 border-t border-border-subtle pt-10">
+      <p class="readout" data-reveal>{features.eyebrow}</p>
+      <ul class="mt-8 grid gap-10 md:grid-cols-3">
+        {features.items.map((f, i) => (
+          <li data-reveal style={`--i:${i}`}>
+            <p class="display tnum text-[clamp(3.5rem,7vw,5.5rem)] leading-none">
+              {f.stat}<span class="readout ml-2 align-top">{f.unit}</span>
+            </p>
+            <p class="mt-4 font-semibold text-text-primary">{f.title}</p>
+            <p class="mt-1.5 leading-relaxed text-text-secondary">{f.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .card {
+    border-radius: 24px;
+    background: #15181C;
+    padding: 1.6rem 1.5rem 1.7rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  }
+</style>

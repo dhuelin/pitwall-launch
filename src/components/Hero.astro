@@ -1,57 +1,64 @@
 ---
 // src/components/Hero.astro
 import { config } from '../config'
+import { hero } from '../content'
 ---
 
-<section class="relative flex flex-col items-center justify-center min-h-screen overflow-hidden bg-bg-primary px-6 text-center">
-  <!-- Speed-line animation (CSS only) -->
-  <div aria-hidden="true">
-    <div class="speedline speedline-1"></div>
-    <div class="speedline speedline-2"></div>
-    <div class="speedline speedline-3"></div>
-    <div class="speedline speedline-4"></div>
-  </div>
+<section class="hero relative overflow-hidden">
+  <!-- Brand stripe motif (owner's asset), decorative -->
+  <img src="/stripes.svg" alt="" aria-hidden="true" class="stripes pointer-events-none absolute select-none" width="1200" height="1200" />
 
-  <!-- Content -->
-  <div class="relative z-10 max-w-3xl mx-auto">
-    <img src="/logo-mark.webp" alt="" width="96" height="96" fetchpriority="high" decoding="async" class="mx-auto mb-8 rounded-2xl" />
-    <p class="text-accent-red font-heading font-semibold text-sm tracking-widest uppercase mb-4">
-      Coming to iOS &amp; Android
-    </p>
-    <h1 class="font-heading font-bold text-6xl sm:text-7xl lg:text-8xl text-text-primary leading-none mb-6">
-      Pitwall <span class="text-accent-red">Guru</span>
-    </h1>
-    <p class="text-text-muted text-xl sm:text-2xl max-w-xl mx-auto mb-10 leading-relaxed">
-      Call the grid. Back your bets. Win the weekend.
-    </p>
-
-    {config.isBetaLive ? (
-      <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <a
-          href={config.appStoreUrl}
-          class="inline-flex items-center justify-center px-8 py-4 bg-accent-red hover:bg-accent-orange text-white font-heading font-semibold rounded-lg transition-colors min-h-[44px]"
-        >
-          Download on the App Store
-        </a>
-        <a
-          href={config.playStoreUrl}
-          class="inline-flex items-center justify-center px-8 py-4 border border-border-subtle hover:border-accent-red text-text-primary font-heading font-semibold rounded-lg transition-colors min-h-[44px]"
-        >
-          Get it on Google Play
-        </a>
+  <div class="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-end px-5 pb-10 pt-28 sm:px-8 sm:pb-14">
+    <div class="grid items-end gap-10 lg:grid-cols-[1fr_auto]">
+      <div>
+        <p class="readout enter mb-6 !text-brand-text" style="--i:0">{hero.eyebrow}</p>
+        <h1 class="display text-[clamp(3.4rem,6.6vw,6.75rem)] lg:whitespace-nowrap text-text-primary">
+          {hero.lines.map((line, i) => <span class="enter block" style={`--i:${i + 1}`}>{line}</span>)}
+          <span class="enter block" style="--i:3">{hero.lastLead} <em>{hero.lastWord}</em></span>
+        </h1>
+        <p class="enter mt-8 max-w-xl text-lg leading-relaxed text-text-secondary sm:text-xl" style="--i:4">{hero.sub}</p>
+        <div class="enter mt-9 flex flex-wrap items-center gap-4" style="--i:5">
+          {config.isBetaLive ? (
+            <a href={config.appStoreUrl} class="btn btn-primary">{hero.ctaBeta}</a>
+          ) : (
+            <a href="#waitlist" class="btn btn-primary">{hero.cta}</a>
+          )}
+          <a href="#weekend" class="btn btn-ghost">{hero.scrollCue}</a>
+        </div>
       </div>
-    ) : (
-      <a
-        href="#waitlist"
-        class="inline-flex items-center justify-center px-8 py-4 bg-accent-red hover:bg-accent-orange text-white font-heading font-semibold rounded-lg transition-colors min-h-[44px]"
-      >
-        Join the waitlist
-      </a>
-    )}
-  </div>
+      <img
+        src="/emblem.png"
+        alt=""
+        width="336"
+        height="336"
+        fetchpriority="high"
+        decoding="async"
+        class="enter emblem hidden lg:block"
+        style="--i:2"
+      />
+    </div>
 
-  <!-- Scroll indicator -->
-  <div aria-hidden="true" class="absolute bottom-8 left-1/2 -translate-x-1/2 text-text-muted text-sm motion-safe:animate-bounce">
-    ↓
+    <ul class="enter mt-14 flex flex-wrap gap-x-8 gap-y-2 border-t border-border-subtle pt-5" style="--i:6">
+      {hero.readouts.map((r) => <li class="readout">{r}</li>)}
+    </ul>
   </div>
 </section>
+
+<style>
+  .stripes {
+    width: min(820px, 60vw);
+    height: auto;
+    right: -12%;
+    top: 14%;
+  }
+  @media (max-width: 1023px) {
+    .stripes {
+      display: none;
+    }
+  }
+  .emblem {
+    width: clamp(220px, 24vw, 320px);
+    height: auto;
+    filter: drop-shadow(0 24px 48px rgb(0 0 0 / 0.55));
+  }
+</style>

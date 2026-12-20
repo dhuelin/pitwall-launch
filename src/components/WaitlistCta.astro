@@ -1,71 +1,50 @@
 ---
 // src/components/WaitlistCta.astro
 import { config } from '../config'
+import { waitlist } from '../content'
 ---
 
-<section id="waitlist" class="py-24 px-6 bg-bg-card border-t border-border-subtle">
-  <div class="max-w-xl mx-auto text-center">
+<section id="waitlist" class="bg-bg-card px-5 py-24 sm:px-8 sm:py-32">
+  <div class="mx-auto max-w-6xl">
     {config.isBetaLive ? (
-      <>
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl text-text-primary mb-4">
-          Beta is open
-        </h2>
-        <p class="text-text-muted mb-10">
-          Download Pitwall Guru now and start predicting.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <a
-            href={config.appStoreUrl}
-            class="inline-flex items-center justify-center px-8 py-4 bg-accent-red hover:bg-accent-orange text-white font-heading font-semibold rounded-lg transition-colors min-h-[44px]"
-          >
-            Download on the App Store
-          </a>
-          <a
-            href={config.playStoreUrl}
-            class="inline-flex items-center justify-center px-8 py-4 border border-border-subtle hover:border-accent-red text-text-primary font-heading font-semibold rounded-lg transition-colors min-h-[44px]"
-          >
-            Get it on Google Play
-          </a>
+      <div class="max-w-2xl">
+        <h2 class="display text-[clamp(2.5rem,6vw,5rem)]" data-reveal>{waitlist.betaTitle}</h2>
+        <p class="mt-5 text-lg text-text-secondary" data-reveal style="--i:1">{waitlist.betaBody}</p>
+        <div class="mt-9 flex flex-wrap gap-3" data-reveal style="--i:2">
+          <a href={config.appStoreUrl} class="btn btn-primary">{waitlist.appStore}</a>
+          <a href={config.playStoreUrl} class="btn btn-ghost">{waitlist.playStore}</a>
         </div>
-      </>
+      </div>
     ) : (
-      <>
-        <h2 class="font-heading font-bold text-3xl sm:text-4xl text-text-primary mb-4">
-          Be first on the grid
-        </h2>
-        <p class="text-text-muted mb-10">
-          Pitwall Guru is coming to iOS and Android. Drop your email and we'll let you know when beta opens.
-        </p>
-
-        <form
-          id="waitlist-form"
-          action={`https://formspree.io/f/${config.formspreeId}`}
-          method="POST"
-          class="flex flex-col sm:flex-row gap-3"
-        >
-          <input
-            type="email"
-            name="email"
-            required
-            placeholder="your@email.com"
-            class="flex-1 px-4 py-3 bg-bg-primary border border-border-subtle rounded-lg text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-red transition-colors min-h-[44px]"
-          />
-          <button
-            type="submit"
-            class="px-8 py-3 bg-accent-red hover:bg-accent-orange text-white font-heading font-semibold rounded-lg transition-colors min-h-[44px] whitespace-nowrap"
+      <div class="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:items-end">
+        <div>
+          <h2 class="display text-[clamp(2.5rem,6vw,5rem)]" data-reveal>{waitlist.title}</h2>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-text-secondary" data-reveal style="--i:1">{waitlist.body}</p>
+        </div>
+        <div data-reveal style="--i:2">
+          <form
+            id="waitlist-form"
+            action={`https://formspree.io/f/${config.formspreeId}`}
+            method="POST"
+            class="flex flex-col gap-3 sm:flex-row"
           >
-            Join the waitlist
-          </button>
-        </form>
-
-        <!-- Inline success/error state — no page reload -->
-        <p id="form-success" class="hidden mt-4 text-text-primary font-medium">
-          ✓ You're on the list. We'll be in touch.
-        </p>
-        <p id="form-error" class="hidden mt-4 text-accent-red text-sm">
-          Something went wrong. Please try again or email us directly.
-        </p>
-      </>
+            <label for="waitlist-email" class="sr-only">{waitlist.label}</label>
+            <input
+              id="waitlist-email"
+              type="email"
+              name="email"
+              required
+              autocomplete="email"
+              placeholder={waitlist.placeholder}
+              class="min-h-[48px] flex-1 rounded-full border border-border-subtle bg-bg-primary px-5 text-text-primary placeholder:text-text-muted focus:border-border-strong focus:outline-none"
+            />
+            <button type="submit" class="btn btn-primary">{waitlist.submit}</button>
+          </form>
+          <p id="form-success" class="mt-4 hidden font-medium text-text-primary" role="status">{waitlist.success}</p>
+          <p id="form-error" class="mt-4 hidden text-sm text-brand-text" role="alert">{waitlist.error}</p>
+          <p class="mt-4 text-sm text-text-muted">{waitlist.privacy}</p>
+        </div>
+      </div>
     )}
   </div>
 </section>
@@ -78,11 +57,11 @@ import { config } from '../config'
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault()
-      const data = new FormData(form)
+      error?.classList.add('hidden')
       try {
         const res = await fetch(form.action, {
           method: 'POST',
-          body: data,
+          body: new FormData(form),
           headers: { Accept: 'application/json' },
         })
         if (res.ok) {
