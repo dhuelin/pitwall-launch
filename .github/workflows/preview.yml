@@ -1,0 +1,90 @@
+# .github/workflows/preview.yml
+name: Preview
+
+# preview.pitwall.guru: the launch page of an open pull request, on its own
+# Cloudflare Pages project (pitwall-launch-preview). The newest push to any
+# open PR wins. Production (the Deploy workflow) is not touched.
+# Skips with a warning when the Cloudflare secrets are not set in this repo.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: pitwall-launch-preview
+  DOMAIN: preview.pitwall.guru
+  ZONE: pitwall.guru
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    # Fork PRs get no secrets.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning title=Preview skipped::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set in this repository."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          npm ci
+          npm run build
+          # Keep the preview out of search engines.
+          printf '/*\n  X-Robots-Tag: noindex\n' > dist/_headers
+      - name: Deploy to Cloudflare Pages
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch=main || true
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true
+          echo "::notice title=Preview deployed::https://$PROJECT.pages.dev"
+      - name: Attach preview.pitwall.guru
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          # Custom domain on the Pages project (a repeat answers "already exists").
+          curl -sS -X POST "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains" \
+            -H "$auth" -H 'Content-Type: application/json' --data "{\"name\":\"$DOMAIN\"}" \
+            | jq -c '{success, errors: [.errors[]?.message]}' || true
+          # DNS record, when the token may edit DNS.
+          zone=$(curl -sS "$api/zones?name=$ZONE" -H "$auth" | jq -r '.result[0].id // empty')
+          if [ -z "$zone" ]; then
+            echo "::warning title=DNS not set::The token cannot read the $ZONE zone. Add a proxied CNAME $DOMAIN -> $PROJECT.pages.dev in Cloudflare."
+            exit 0
+          fi
+          have=$(curl -sS "$api/zones/$zone/dns_records?name=$DOMAIN" -H "$auth" | jq -r '.result | length')
+          if [ "$have" = "0" ]; then
+            ok=$(curl -sS -X POST "$api/zones/$zone/dns_records" -H "$auth" -H 'Content-Type: application/json' \
+              --data "{\"type\":\"CNAME\",\"name\":\"$DOMAIN\",\"content\":\"$PROJECT.pages.dev\",\"proxied\":true}" | jq -r '.success')
+            if [ "$ok" = "true" ]; then
+              echo "::notice title=DNS set::$DOMAIN -> $PROJECT.pages.dev"
+            else
+              echo "::warning title=DNS not set::The token cannot edit DNS. Add a proxied CNAME $DOMAIN -> $PROJECT.pages.dev in Cloudflare."
+            fi
+          else
+            echo "::notice title=DNS exists::$DOMAIN already has a record."
+          fi

@@ -1,0 +1,542 @@
+---
+// src/components/Weekend.astro: the page's scroll moment.
+// Scrolling runs one race weekend: the list drags itself into your top 10,
+// the bets lock, the race scores every pick, and the points land.
+import { weekend } from '../content'
+
+const { steps, board, picks, startOrder, bets } = weekend
+const slotOf = (code: string) => picks.findIndex((p) => p.code === code)
+---
+
+<section id="weekend" class="weekend relative" aria-labelledby="weekend-title">
+  <div class="pin">
+    <div class="mx-auto grid h-full max-w-6xl items-center gap-6 px-5 pb-6 pt-20 sm:px-8 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-16 lg:pt-16">
+      <!-- Left: the weekend, drawn as a line that inks itself step by step -->
+      <div class="flex flex-col gap-5 lg:gap-10">
+        <div>
+          <p class="readout !text-brand-text">{weekend.eyebrow}</p>
+          <h2 id="weekend-title" class="display mt-2 text-[clamp(2rem,4.4vw,3.75rem)]">{weekend.title}</h2>
+        </div>
+
+        <!-- Phone: four short bars. Desktop: a vertical line with a rider. -->
+        <div class="bars flex gap-1.5 lg:hidden" aria-hidden="true">
+          {steps.map(() => <span class="bar"><span class="bar-fill"></span></span>)}
+        </div>
+
+        <ol class="timeline relative hidden lg:block">
+          <span class="track" aria-hidden="true"><span class="track-fill"></span><span class="rider"></span></span>
+          {steps.map((s, i) => (
+            <li class="node" data-step={i}>
+              <span class="readout node-day">{s.day}</span>
+              <span class="node-label display">{s.label}</span>
+              <p class="node-body">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        <div class="captions grid lg:hidden" aria-live="polite">
+          {steps.map((s, i) => (
+            <div class="caption" data-step={i}>
+              <p class="display text-2xl"><span class="readout mr-2 align-middle">{s.day}</span>{s.label}</p>
+              <p class="mt-1 text-[0.95rem] leading-snug text-text-secondary">{s.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Right: the app's prediction card, played by the scrollbar -->
+      <div class="board-col">
+      <div class="board" role="img" aria-label="Example race weekend: a top 10 prediction, three bonus bets, and the points they scored.">
+        <div class="board-head">
+          <div>
+            <p class="display text-xl leading-none">{board.title}</p>
+            <p class="readout mt-1 !text-[0.7rem]">{board.round}</p>
+          </div>
+          <span class="status readout" data-status>
+            <span class="dot"></span><span class="status-text">{board.open}</span>
+          </span>
+        </div>
+
+        <ul class="chips">
+          {bets.map((b) => (
+            <li class="chip">
+              <span class="chip-label">{b.label}</span>
+              <span class="chip-pick">{b.pick}</span>
+              <span class="chip-stake tnum">{b.stake} pts</span>
+              <span class="chip-result tnum" data-result={b.result}>{b.result > 0 ? `+${b.result}` : b.result}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div class="list">
+          <ol class="slots" aria-hidden="true">
+            {picks.map((_, i) => <li class="slot tnum">P{i + 1}</li>)}
+          </ol>
+          <div class="rows">
+            {startOrder.map((code) => {
+              const pick = picks[slotOf(code)]
+              return (
+                <div class="row" data-code={code} data-slot={slotOf(code)} data-start={startOrder.indexOf(code)} data-finish={pick.finish} style={`--y:${slotOf(code)};--reveal:1`}>
+                  <span class="team-bar"></span>
+                  <span class="code display">{code}</span>
+                  <span class="finish readout tnum">{board.finished}{pick.finish}</span>
+                  <span class="pts tnum"></span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div class="board-foot">
+          <div>
+            <p class="readout !text-[0.7rem]">{board.total}</p>
+            <p class="display text-4xl tnum"><span data-total>0</span> <span class="text-xl text-text-muted">pts</span></p>
+          </div>
+          <div class="text-right">
+            <p class="readout !text-[0.7rem]">{board.rank}</p>
+            <p class="display text-4xl tnum">P<span data-rank>{weekend.rankFrom}</span></p>
+          </div>
+        </div>
+      </div>
+      <p class="note">{board.note}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { clamp, drive, easeOutCubic, lerp, range, smoothstep } from '../scripts/scroll'
+  import { weekend } from '../content'
+
+  // Beats, as windows of the stage's progress:
+  // 0.04–0.28  the list drags itself into the picked order       (step 0)
+  // 0.30–0.42  three bonus bets slide in; at 0.42 picks lock      (step 1)
+  // 0.46–0.78  live: each pick reveals where it finished, scores  (step 2)
+  // 0.80–0.94  bets settle, the total lands, league rank climbs    (step 3)
+  const BEATS = { drag: [0.04, 0.28], bets: [0.3, 0.42], race: [0.46, 0.78], settle: [0.8, 0.94] } as const
+  const STEP_AT = [0, 0.29, 0.44, 0.79]
+  const POINTS: Record<number, number> = { 0: 10, 1: 7, 2: 2 } // Classic: exact, one off, two off
+
+  const stage = document.querySelector<HTMLElement>('#weekend')
+  if (stage) {
+    const rows = [...stage.querySelectorAll<HTMLElement>('.row')]
+    const chips = [...stage.querySelectorAll<HTMLElement>('.chip')]
+    const nodes = [...stage.querySelectorAll<HTMLElement>('.node')]
+    const captions = [...stage.querySelectorAll<HTMLElement>('.caption')]
+    const barFills = [...stage.querySelectorAll<HTMLElement>('.bar-fill')]
+    const trackFill = stage.querySelector<HTMLElement>('.track-fill')
+    const rider = stage.querySelector<HTMLElement>('.rider')
+    const status = stage.querySelector<HTMLElement>('[data-status]')
+    const statusText = stage.querySelector<HTMLElement>('.status-text')
+    const totalEl = stage.querySelector<HTMLElement>('[data-total]')
+    const rankEl = stage.querySelector<HTMLElement>('[data-rank]')
+    const labels = [weekend.board.open, weekend.board.locked, weekend.board.live, weekend.board.final]
+
+    const rowData = rows.map((el) => {
+      const slot = Number(el.dataset.slot)
+      const off = Math.abs(Number(el.dataset.finish) - (slot + 1))
+      return {
+        el,
+        slot,
+        start: Number(el.dataset.start),
+        pts: POINTS[off] ?? 0,
+        exact: off === 0,
+        ptsEl: el.querySelector<HTMLElement>('.pts')!,
+      }
+    })
+    rowData.forEach((r) => (r.ptsEl.textContent = r.pts > 0 ? `+${r.pts}` : '0'))
+
+    let step = -1
+    let lastTotal = -1
+    let lastRank = -1
+
+    const render = (p: number) => {
+      // Step 0: each row travels from its start slot to its picked slot, staggered.
+      const u = range(p, ...BEATS.drag)
+      for (const r of rowData) {
+        const delay = (Math.abs(r.slot - r.start) > 0 ? r.slot : 0) * 0.04
+        const k = smoothstep(range(u, delay, delay + 0.6))
+        r.el.style.setProperty('--y', String(lerp(r.start, r.slot, k)))
+        r.el.classList.toggle('is-moving', k > 0.02 && k < 0.98 && r.start !== r.slot)
+      }
+
+      // Step 1: bets slide in.
+      const b = range(p, ...BEATS.bets)
+      chips.forEach((c, i) => {
+        const k = easeOutCubic(range(b, i * 0.2, i * 0.2 + 0.6))
+        c.style.opacity = String(k)
+        c.style.transform = `translate3d(0, ${(1 - k) * 12}px, 0)`
+      })
+
+      // Step 2: each pick reveals where it finished and what it scored, top to bottom.
+      const race = range(p, ...BEATS.race)
+      let total = 0
+      for (const r of rowData) {
+        const at = (r.slot / rowData.length) * 0.82
+        const k = easeOutCubic(range(race, at, at + 0.18))
+        r.el.style.setProperty('--reveal', String(k))
+        r.el.classList.toggle('is-scored', k > 0.5)
+        r.el.classList.toggle('is-exact', k > 0.5 && r.exact)
+        if (k > 0.5) total += r.pts
+      }
+
+      // Step 3: bets settle, then the rank climbs.
+      const settle = range(p, ...BEATS.settle)
+      chips.forEach((c, i) => {
+        const won = clamp((settle - i * 0.15) / 0.2) > 0.5
+        c.classList.toggle('is-settled', won)
+        if (won) total += Number(c.querySelector<HTMLElement>('.chip-result')?.dataset.result ?? 0)
+      })
+      const rank = Math.round(lerp(weekend.rankFrom, weekend.rankTo, smoothstep(range(settle, 0.45, 0.95))))
+
+      if (total !== lastTotal && totalEl) totalEl.textContent = String((lastTotal = total))
+      if (rank !== lastRank && rankEl) rankEl.textContent = String((lastRank = rank))
+
+      // The weekend line: inks from step to step, the rider at its tip.
+      const line = clamp(range(p, 0.02, 0.9))
+      trackFill?.style.setProperty('transform', `scaleY(${line})`)
+      rider?.style.setProperty('top', `${line * 100}%`)
+      barFills.forEach((f, i) => {
+        const end = STEP_AT[i + 1] ?? 0.94
+        f.style.transform = `scaleX(${range(p, STEP_AT[i], end)})`
+      })
+
+      const s = STEP_AT.reduce((acc, at, i) => (p >= at ? i : acc), 0)
+      if (s !== step) {
+        step = s
+        nodes.forEach((n, i) => n.classList.toggle('is-on', i <= s))
+        nodes.forEach((n, i) => n.classList.toggle('is-active', i === s))
+        captions.forEach((c, i) => c.classList.toggle('is-active', i === s))
+        if (statusText) statusText.textContent = labels[s]
+        if (status) status.dataset.state = String(s)
+      }
+    }
+
+    render(0)
+    drive(stage, render)
+  }
+</script>
+
+<style>
+  .weekend {
+    height: 460svh;
+  }
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  /* Phone step bars */
+  .bar {
+    position: relative;
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: #2A2F36;
+    overflow: hidden;
+  }
+  .bar-fill {
+    position: absolute;
+    inset: 0;
+    background: #F4F5F7;
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  /* Desktop timeline */
+  .timeline {
+    padding-left: 2.25rem;
+  }
+  @media (min-width: 1024px) {
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+  }
+  .track {
+    position: absolute;
+    left: 0.4rem;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 2px;
+    background: #2A2F36;
+  }
+  .track-fill {
+    position: absolute;
+    inset: 0;
+    background: #F4F5F7;
+    transform-origin: top;
+    transform: scaleY(0);
+  }
+  .rider {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: #F4F5F7;
+    box-shadow: 0 0 0 6px rgb(244 245 247 / 0.12);
+  }
+  .node {
+    opacity: 0.35;
+    transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .node.is-on {
+    opacity: 0.6;
+  }
+  .node.is-active {
+    opacity: 1;
+  }
+  .node-day {
+    display: block;
+    font-size: 0.7rem;
+  }
+  .node-label {
+    display: block;
+    font-size: 1.75rem;
+    margin-top: 0.15rem;
+  }
+  .node-body {
+    max-width: 26rem;
+    margin-top: 0.35rem;
+    color: #AEB5BF;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .node.is-active .node-body {
+    max-height: 6rem;
+  }
+
+  /* Phone captions stack in one cell; only the active one shows. */
+  .captions > .caption {
+    grid-area: 1 / 1;
+  }
+  :global(.js) .caption {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity 300ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  :global(.js) .caption.is-active {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The board: the app's own card */
+  .board {
+    --row: 40px;
+    width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
+    border-radius: 24px;
+    background: #15181C;
+    border: 1px solid #1D2126;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+    padding: 1.1rem 1.1rem 1rem;
+  }
+  @media (max-width: 1023px) {
+    .board {
+      --row: 31px;
+      padding: 0.85rem 0.9rem 0.75rem;
+      border-radius: 20px;
+    }
+  }
+  .board-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    background: #1D2126;
+    color: #AEB5BF;
+    font-size: 0.7rem;
+  }
+  .status .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #6B7480;
+  }
+  .status[data-state='2'] {
+    background: #2A1218;
+    color: #FF5C72;
+  }
+  .status[data-state='2'] .dot {
+    background: #E8002D;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .status[data-state='3'] {
+    color: #F4F5F7;
+  }
+  .status[data-state='3'] .dot {
+    background: #F4F5F7;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    margin: 0.8rem 0 0.7rem;
+  }
+  .chip {
+    position: relative;
+    display: grid;
+    gap: 0.05rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 10px;
+    background: #1D2126;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    color: #8C95A1;
+  }
+  :global(.js) .chip {
+    opacity: 0;
+  }
+  .chip-pick {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1rem;
+    color: #F4F5F7;
+    letter-spacing: 0.02em;
+  }
+  .chip-result {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.4rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1rem;
+    color: #F4F5F7;
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+    transition:
+      opacity 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .chip.is-settled .chip-result {
+    opacity: 1;
+    transform: none;
+  }
+  .chip.is-settled .chip-stake {
+    opacity: 0;
+  }
+
+  .list {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.2rem 1fr;
+  }
+  .slot {
+    height: var(--row);
+    display: flex;
+    align-items: center;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #6B7480;
+  }
+  .rows {
+    position: relative;
+    height: calc(var(--row) * 10);
+  }
+  .row {
+    --y: 0;
+    --reveal: 0;
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: calc(var(--row) - 4px);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0 0.6rem 0 0;
+    border-radius: 10px;
+    background: #1D2126;
+    transform: translate3d(0, calc(var(--y) * var(--row)), 0);
+    will-change: transform;
+  }
+  .row.is-moving {
+    background: #262B32;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+    z-index: 2;
+  }
+  .team-bar {
+    width: 4px;
+    align-self: stretch;
+    border-radius: 10px 0 0 10px;
+    background: #6B7480;
+  }
+  .code {
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+  }
+  .finish {
+    margin-left: auto;
+    font-size: 0.75rem;
+    opacity: var(--reveal);
+  }
+  .pts {
+    min-width: 2.6rem;
+    text-align: right;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #6B7480;
+    opacity: var(--reveal);
+  }
+  .row.is-scored .pts {
+    color: #F4F5F7;
+  }
+  .row.is-exact .team-bar {
+    background: #F4F5F7;
+  }
+
+  .board-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 0.6rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid #2A2F36;
+  }
+  .board-foot .display {
+    line-height: 1;
+  }
+  @media (max-width: 1023px) {
+    .board-foot .display {
+      font-size: 1.9rem;
+    }
+  }
+  .board-col {
+    min-width: 0;
+  }
+  .note {
+    font-size: 0.75rem;
+    color: #8C95A1;
+    max-width: 440px;
+    margin: 0.9rem auto 0;
+  }
+  @media (max-width: 1023px) {
+    .note {
+      display: none;
+    }
+  }
+</style>
