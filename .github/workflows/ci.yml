@@ -2,8 +2,9 @@
 name: CI
 
 on:
+  # Work branches are covered by their pull request, so they do not run twice.
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: [main]
 
