@@ -20,6 +20,9 @@ import { waitlist } from '../content'
         <div>
           <h2 class="display text-[clamp(2.5rem,6vw,5rem)]" data-reveal>{waitlist.title}</h2>
           <p class="mt-5 max-w-xl text-lg leading-relaxed text-text-secondary" data-reveal style="--i:1">{waitlist.body}</p>
+          <p class="mt-4 text-lg text-text-secondary" data-reveal style="--i:2">
+            {waitlist.webLead} <a href={config.webAppUrl} class="text-text-primary underline underline-offset-4">{waitlist.webLink}</a>.
+          </p>
         </div>
         <div data-reveal style="--i:2">
           <form

@@ -23,7 +23,8 @@ import { hero } from '../content'
           ) : (
             <a href="#waitlist" class="btn btn-primary">{hero.cta}</a>
           )}
-          <a href="#weekend" class="btn btn-ghost">{hero.scrollCue}</a>
+          <a href={config.webAppUrl} class="btn btn-ghost">{hero.web}</a>
+          <a href="#weekend" class="inline-flex min-h-[44px] items-center text-text-secondary underline underline-offset-4 hover:text-text-primary">{hero.scrollCue}</a>
         </div>
       </div>
       <img
