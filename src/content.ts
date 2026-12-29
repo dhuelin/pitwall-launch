@@ -44,7 +44,7 @@ export const weekend = {
     {
       day: 'Sun',
       label: 'Lights out',
-      body: 'Follow the race live. Every pick scores as the order settles: exact gets the most, close still counts.',
+      body: 'The race decides. Every pick scores on where the driver finishes: exact gets the most, close still counts.',
     },
     {
       day: 'Sun',
