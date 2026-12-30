@@ -1,7 +1,7 @@
 # Pitwall Guru public site
 
 The Astro site at https://pitwall.guru, with the privacy and support pages the
-store listings link to. The app is in dhuelin/f1-prediction-platform.
+store listings link to. The app is in dhuelin/pitwall-guru.
 
 Follows the shared policies in
 [dhuelin/app-ci POLICIES.md](https://github.com/dhuelin/app-ci/blob/main/POLICIES.md),
@@ -21,7 +21,7 @@ owner's go.
 - Landing page texts are in `src/content.ts`, links and switches in
   `src/config.ts`. Privacy and support texts are in `src/pages/`; keep
   `privacy.astro` in step with `mobile/docs/privacy-policy.md` in
-  dhuelin/f1-prediction-platform.
+  dhuelin/pitwall-guru.
 - The Deploy workflow writes the `gh-pages` branch; never edit it.
 - This repository is public: no security details in issues, pull requests or
   commits.
