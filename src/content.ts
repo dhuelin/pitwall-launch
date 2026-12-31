@@ -22,6 +22,7 @@ export const hero = {
   sub: 'Rank your top 10 before qualifying, stake points on what happens in the race, and settle the argument with your friends every Sunday.',
   cta: 'Join the waitlist',
   ctaBeta: 'Download the app',
+  web: 'Play on the web',
   readouts: ['Free · no ads · no real money', 'Picks lock when qualifying starts', 'One prediction, every league'],
   scrollCue: 'Scroll through a race weekend',
 }
@@ -119,6 +120,8 @@ export const waitlist = {
   success: "You're on the list. We'll email you when the app is out.",
   error: 'That did not go through. Try again, or email support@pitwall.guru.',
   privacy: 'We only use your email to tell you about Pitwall Guru. No spam.',
+  webLead: 'No need to wait for the app:',
+  webLink: 'play in your browser now',
   betaTitle: 'The beta is open',
   betaBody: 'Download Pitwall Guru and make your first prediction.',
   appStore: 'Download on the App Store',
@@ -128,8 +131,8 @@ export const waitlist = {
 export const footer = {
   tagline: 'Built by a fan, for fans.',
   links: [
-    { href: '/support', label: 'Support' },
-    { href: '/privacy', label: 'Privacy' },
+    { href: '/support/', label: 'Support' },
+    { href: '/privacy/', label: 'Privacy' },
   ],
   disclaimer:
     'Pitwall Guru is unofficial and is not associated in any way with the Formula 1 companies. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD CHAMPIONSHIP, GRAND PRIX and related marks are trade marks of Formula One Licensing B.V.',
